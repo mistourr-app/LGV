@@ -1,0 +1,53 @@
+{
+  "watch": "Huawei Watch Fit 3",
+  "resolution": [
+    480,
+    408
+  ],
+  "background": "assets/background.png",
+  "aod_background": "assets/aod_background.png",
+  "time": {
+    "y": 92,
+    "hour_high_x": 66,
+    "hour_low_x": 138,
+    "colon_x": 210,
+    "minute_high_x": 282,
+    "minute_low_x": 354,
+    "digit_assets": "assets/digits"
+  },
+  "date": {
+    "y": 48,
+    "week": 151,
+    "date_high": 223,
+    "date_low": 241,
+    "month": 277,
+    "week_assets": "assets/weeks",
+    "date_digit_assets": "assets/date_digits",
+    "month_assets": "assets/months"
+  },
+  "widgets": [
+    {
+      "type": "heart_rate",
+      "sample": "72",
+      "center_x": 90,
+      "y": 292,
+      "color": "#FF6E8C"
+    },
+    {
+      "type": "steps",
+      "sample": "8432",
+      "center_x": 240,
+      "y": 292,
+      "color": "#6EC8FF"
+    },
+    {
+      "type": "power",
+      "sample": "86",
+      "center_x": 390,
+      "y": 292,
+      "color": "#82EBB4"
+    }
+  ],
+  "preview": "preview.png",
+  "aod_preview": "aod.png"
+}
