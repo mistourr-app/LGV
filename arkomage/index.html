@@ -4,24 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#14101f">
-  <title>Arkomage — мобильный прототип</title>
+  <title>Arcomage — мобильная адаптация</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div id="app">
     <section id="opponent" class="player-area">
       <div class="player-stats" id="opponent-stats"></div>
-      <div class="board" id="opponent-board"></div>
       <div class="piles" id="opponent-piles"></div>
     </section>
     <section id="center-bar">
       <div id="turn-indicator"></div>
       <div id="game-log"></div>
-      <button id="end-turn" type="button">Ход ▸</button>
     </section>
     <section id="player" class="player-area">
-      <div class="board" id="player-board"></div>
       <div class="player-stats" id="player-stats"></div>
+      <div class="hand-controls">
+        <button id="mode-play" type="button">Играть</button>
+        <button id="mode-discard" type="button">Сбросить</button>
+      </div>
       <div class="hand" id="player-hand"></div>
     </section>
   </div>
