@@ -10,11 +10,24 @@
 
   function statsHtml(p) {
     return `
-      <span class="tower">🗼 ${p.tower}<small>/${E.TOWER_TARGET}</small></span>
-      <span class="wall">🛡️ ${p.wall}</span>
       <span class="res">🧱 ${p.bricks}<small>+${p.quarry}</small></span>
       <span class="res">💎 ${p.gems}<small>+${p.magic}</small></span>
       <span class="res">🐲 ${p.recruits}<small>+${p.dungeon}</small></span>`;
+  }
+
+  function towerHtml(p, label) {
+    const height = 30 + p.tower * 2;
+    return `
+      <div class="tower-label">${label}</div>
+      <div class="tower" style="height:${height}px">
+        <span class="tower-hp">${p.tower}<small>/${E.TOWER_TARGET}</small></span>
+      </div>
+      <div class="wall">🛡️ ${p.wall}</div>`;
+  }
+
+  function renderBattlefield() {
+    $('opponent-tower').innerHTML = towerHtml(state.players.ai, 'Противник');
+    $('player-tower').innerHTML = towerHtml(state.players.you, 'Вы');
   }
 
   function renderStats() {
@@ -99,6 +112,7 @@
   function render() {
     if (!state) return;
     renderStats();
+    renderBattlefield();
     renderHand();
     renderCenter();
     renderOverlay();
