@@ -59,193 +59,25 @@ button {
 
 .player-stats {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px 14px;
   align-items: center;
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-.player-stats .hp {
-  color: #ff6b81;
-}
-
-.player-stats .mana {
-  color: #6bc2ff;
-}
-
-.player-stats .piles {
-  margin-left: auto;
+.player-stats small {
+  font-size: 12px;
+  font-weight: 400;
   color: #a89ec4;
-  font-size: 14px;
 }
 
-.board {
-  display: flex;
-  gap: 8px;
-  min-height: 112px;
-  align-items: center;
-  overflow-x: auto;
-  padding: 2px;
-}
-
-.board:empty::after {
-  content: 'Поле пусто';
-  color: #5d5470;
-  font-size: 14px;
-  margin: 0 auto;
-}
-
-.creature {
-  flex: 0 0 auto;
-  width: clamp(84px, 24vw, 104px);
-  padding: 8px 6px;
-  border-radius: 12px;
-  background: #2a2140;
-  border: 1px solid #453564;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-}
-
-.creature .icon {
-  font-size: 32px;
-}
-
-.creature .cname {
-  font-size: 13px;
-  color: #c9bfe0;
-}
-
-.creature .cstats {
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.creature.targetable {
-  border-color: #ffb45e;
-  box-shadow: 0 0 10px #ffb45e66;
-  animation: pulse 1s infinite alternate;
-}
-
-@keyframes pulse {
-  from { box-shadow: 0 0 4px #ffb45e44; }
-  to { box-shadow: 0 0 12px #ffb45eaa; }
-}
-
-#center-bar {
-  flex: 1;
-  min-height: 96px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px 12px;
-}
-
-#turn-indicator {
-  font-weight: 700;
-  font-size: 17px;
+.player-stats .tower {
   color: #ffd98a;
-  text-align: center;
 }
 
-#game-log {
-  font-size: 13px;
-  color: #a89ec4;
-  text-align: center;
-  line-height: 1.5;
-  max-height: 60px;
-  overflow: hidden;
-}
-
-#end-turn {
-  padding: 12px 40px;
-  border-radius: 28px;
-  background: #7a5cff;
-  font-weight: 700;
-  font-size: 18px;
-}
-
-#end-turn:disabled {
-  background: #3a3350;
-  color: #7d7398;
-}
-
-.hand {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  padding: 6px 2px 10px;
-}
-
-.card {
-  flex: 0 0 auto;
-  width: clamp(100px, 30vw, 124px);
-  min-height: 140px;
-  border-radius: 14px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  background: #2a2140;
-  border: 1px solid #453564;
-  position: relative;
-}
-
-.card.creature {
-  background: #33253f;
-  border-color: #5d3a54;
-}
-
-.card.playable {
-  border-color: #7a5cff;
-}
-
-.card.selected {
-  border-color: #ffd98a;
-  box-shadow: 0 0 12px #ffd98a66;
-  transform: translateY(-4px);
-}
-
-.card.disabled {
-  opacity: 0.45;
-}
-
-.card .cost {
-  position: absolute;
-  top: 5px;
-  left: 5px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #6bc2ff;
-  color: #10202e;
-  font-size: 15px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.card .icon {
-  font-size: 36px;
-  margin-top: 10px;
-}
-
-.card .cname {
-  font-size: 13px;
-  font-weight: 700;
-  text-align: center;
-}
-
-.card .ctext {
-  font-size: 11px;
-  color: #b7abd4;
-  text-align: center;
-  line-height: 1.35;
+.player-stats .wall {
+  color: #c9bfe0;
 }
 
 .piles {
@@ -269,6 +101,144 @@ button {
   border: 1px solid #5d4a85;
 }
 
+#center-bar {
+  flex: 1;
+  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+#turn-indicator {
+  font-weight: 700;
+  font-size: 18px;
+  color: #ffd98a;
+  text-align: center;
+}
+
+#game-log {
+  font-size: 13px;
+  color: #a89ec4;
+  text-align: center;
+  line-height: 1.5;
+  max-height: 60px;
+  overflow: hidden;
+}
+
+.hand-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hand-controls button {
+  padding: 9px 24px;
+  border-radius: 20px;
+  background: #2a2140;
+  border: 1px solid #453564;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.hand-controls button.active {
+  background: #7a5cff;
+  border-color: #7a5cff;
+}
+
+.hand {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 2px 10px;
+}
+
+.card {
+  flex: 0 0 auto;
+  width: clamp(104px, 32vw, 132px);
+  min-height: 132px;
+  border-radius: 14px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  position: relative;
+  border: 1px solid #453564;
+}
+
+.card.brick {
+  background: #3a2530;
+  border-color: #7a3d4d;
+}
+
+.card.gem {
+  background: #1f3048;
+  border-color: #3d5d7a;
+}
+
+.card.recruit {
+  background: #203a2c;
+  border-color: #3d6a4d;
+}
+
+.card.playable {
+  border-color: #ffd98a;
+  box-shadow: 0 0 10px #ffd98a44;
+}
+
+.card.disabled {
+  opacity: 0.45;
+}
+
+.card.discard-mode {
+  border-color: #ff6b81;
+}
+
+.card .cost {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border-radius: 13px;
+  color: #10202e;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card.brick .cost {
+  background: #ff9b7a;
+}
+
+.card.gem .cost {
+  background: #6bc2ff;
+}
+
+.card.recruit .cost {
+  background: #7ee2a8;
+}
+
+.card .cname {
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  margin-top: 20px;
+}
+
+.card .ctext {
+  font-size: 12px;
+  color: #d5cbe8;
+  text-align: center;
+  line-height: 1.35;
+}
+
 .overlay {
   position: fixed;
   inset: 0;
@@ -288,8 +258,8 @@ button {
 }
 
 .overlay h1 {
-  font-size: 46px;
-  letter-spacing: 6px;
+  font-size: 42px;
+  letter-spacing: 5px;
   color: #ffd98a;
 }
 

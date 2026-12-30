@@ -1,38 +1,48 @@
-const ArkomageEngine = (() => {
-  const START_HP = 30;
-  const START_MANA = 5;
-  const MANA_PER_TURN = 3;
-  const MANA_MAX = 20;
-  const START_HAND = 4;
-  const HAND_MAX = 7;
-  const MAX_CREATURES = 5;
+const ArcomageEngine = (() => {
+  const HAND_SIZE = 5;
+  const START_TOWER = 20;
+  const START_WALL = 10;
+  const START_PRODUCER = 2;
+  const START_RESOURCE = 5;
+  const TOWER_TARGET = 30;
+  const RESOURCE_TARGET = 100;
 
   const CARDS = {
-    skeleton: { name: 'Скелет', icon: '💀', type: 'creature', cost: 1, dmg: 1, hp: 2 },
-    wolf: { name: 'Волк', icon: '🐺', type: 'creature', cost: 2, dmg: 2, hp: 3 },
-    orc: { name: 'Орк', icon: '👹', type: 'creature', cost: 4, dmg: 4, hp: 5 },
-    troll: { name: 'Тролль', icon: '🧌', type: 'creature', cost: 6, dmg: 6, hp: 8 },
-    dragon: { name: 'Дракон', icon: '🐉', type: 'creature', cost: 8, dmg: 7, hp: 10 },
-    firebolt: { name: 'Огненный шар', icon: '🔥', type: 'spell', cost: 3, effect: 'damageHero', amount: 4, text: '4 урона врагу' },
-    arrows: { name: 'Дождь стрел', icon: '🏹', type: 'spell', cost: 2, effect: 'damageAllEnemies', amount: 2, text: '2 урона всем вражеским существам' },
-    heal: { name: 'Исцеление', icon: '💚', type: 'spell', cost: 2, effect: 'heal', amount: 5, text: 'Восстановить 5 HP' },
-    drain: { name: 'Похищение', icon: '🩸', type: 'spell', cost: 4, effect: 'drain', amount: 3, text: '3 урона врагу, исцелить 3' },
-    lightning: { name: 'Молния', icon: '⚡', type: 'spell', cost: 5, effect: 'damageCreature', amount: 6, text: '6 урона существу' },
-    bloodlust: { name: 'Ярость', icon: '📈', type: 'spell', cost: 3, effect: 'buffCreature', amount: 2, text: '+2 урона существу' },
+    amethyst: { name: 'Amethyst', color: 'gem', cost: 2, text: '+3 башня', effects: [{ type: 'tower', amount: 3 }] },
+    ruby: { name: 'Ruby', color: 'gem', cost: 3, text: '+5 башня', effects: [{ type: 'tower', amount: 5 }] },
+    crystallize: { name: 'Crystallize', color: 'gem', cost: 8, text: '+11 башня, −6 стена', effects: [{ type: 'tower', amount: 11 }, { type: 'wall', amount: -6 }] },
+    diamond: { name: 'Diamond', color: 'gem', cost: 16, text: '+15 башня', effects: [{ type: 'tower', amount: 15 }] },
+    sanctuary: { name: 'Sanctuary', color: 'gem', cost: 15, text: '+10 башня, +5 стена, +5 наёмников', effects: [{ type: 'tower', amount: 10 }, { type: 'wall', amount: 5 }, { type: 'resource', resource: 'recruits', amount: 5 }] },
+    fireRuby: { name: 'Fire Ruby', color: 'gem', cost: 13, text: '+6 башня, 4 урона башне противника', effects: [{ type: 'tower', amount: 6 }, { type: 'directTowerDamage', amount: 4 }] },
+    empathyGem: { name: 'Empathy Gem', color: 'gem', cost: 14, text: '+8 башня, +1 подземелье', effects: [{ type: 'tower', amount: 8 }, { type: 'producer', producer: 'dungeon', amount: 1 }] },
+    reinforcedWall: { name: 'Reinforced Wall', color: 'brick', cost: 8, text: '+8 стена', effects: [{ type: 'wall', amount: 8 }] },
+    dwarvenMiners: { name: 'Dwarven Miners', color: 'brick', cost: 7, text: '+4 стена, +1 карьер', effects: [{ type: 'wall', amount: 4 }, { type: 'producer', producer: 'quarry', amount: 1 }] },
+    portcullis: { name: 'Portcullis', color: 'brick', cost: 9, text: '+5 стена, +1 подземелье', effects: [{ type: 'wall', amount: 5 }, { type: 'producer', producer: 'dungeon', amount: 1 }] },
+    faerie: { name: 'Faerie', color: 'recruit', cost: 1, text: '2 урона, ещё ход', playAgain: true, effects: [{ type: 'damage', amount: 2 }] },
+    orc: { name: 'Orc', color: 'recruit', cost: 3, text: '5 урона', effects: [{ type: 'damage', amount: 5 }] },
+    slasher: { name: 'Slasher', color: 'recruit', cost: 5, text: '6 урона', effects: [{ type: 'damage', amount: 6 }] },
+    dwarves: { name: 'Dwarves', color: 'recruit', cost: 5, text: '4 урона, +3 стена', effects: [{ type: 'damage', amount: 4 }, { type: 'wall', amount: 3 }] },
+    husbandry: { name: 'Husbandry', color: 'recruit', cost: 3, text: '+1 подземелье', effects: [{ type: 'producer', producer: 'dungeon', amount: 1 }] },
+    moodyGoblins: { name: 'Moody Goblins', color: 'recruit', cost: 1, text: '4 урона, −3 самоцвета', effects: [{ type: 'damage', amount: 4 }, { type: 'resource', resource: 'gems', amount: -3 }] },
   };
 
-  const START_DECK = [
-    'skeleton', 'skeleton',
-    'wolf', 'wolf', 'wolf',
+  const DECK = [
+    'amethyst', 'amethyst', 'amethyst',
+    'ruby', 'ruby', 'ruby',
+    'crystallize', 'crystallize',
+    'diamond',
+    'sanctuary',
+    'fireRuby',
+    'empathyGem',
+    'reinforcedWall', 'reinforcedWall', 'reinforcedWall',
+    'dwarvenMiners', 'dwarvenMiners',
+    'portcullis',
+    'faerie', 'faerie', 'faerie',
     'orc', 'orc',
-    'troll',
-    'dragon',
-    'firebolt', 'firebolt',
-    'arrows', 'arrows',
-    'heal', 'heal',
-    'drain',
-    'lightning', 'lightning',
-    'bloodlust', 'bloodlust',
+    'slasher', 'slasher',
+    'dwarves', 'dwarves',
+    'husbandry', 'husbandry',
+    'moodyGoblins', 'moodyGoblins',
   ];
 
   function other(key) {
@@ -41,6 +51,12 @@ const ArkomageEngine = (() => {
 
   function nameOf(key) {
     return key === 'you' ? 'Вы' : 'Противник';
+  }
+
+  function colorResource(color) {
+    if (color === 'brick') return 'bricks';
+    if (color === 'gem') return 'gems';
+    return 'recruits';
   }
 
   function shuffle(arr, rng) {
@@ -60,12 +76,17 @@ const ArkomageEngine = (() => {
   function createPlayer(key, rng) {
     return {
       key,
-      hp: START_HP,
-      maxHp: START_HP,
-      mana: START_MANA,
-      deck: shuffle(START_DECK, rng),
+      tower: START_TOWER,
+      wall: START_WALL,
+      quarry: START_PRODUCER,
+      magic: START_PRODUCER,
+      dungeon: START_PRODUCER,
+      bricks: START_RESOURCE,
+      gems: START_RESOURCE,
+      recruits: START_RESOURCE,
       hand: [],
-      creatures: [],
+      deck: shuffle(DECK, rng),
+      discard: [],
     };
   }
 
@@ -76,207 +97,259 @@ const ArkomageEngine = (() => {
       turnNumber: 1,
       winner: null,
       winReason: null,
+      lastPlayAgain: false,
       log: [],
-      nextUid: 1,
+      rng,
     };
-    for (const key of ['you', 'ai']) {
-      const p = state.players[key];
-      for (let i = 0; i < START_HAND; i++) p.hand.push(p.deck.pop());
-    }
+    for (const key of ['you', 'ai']) drawToHand(state, key);
     startTurn(state, 'you');
     return state;
   }
 
-  function startTurn(state, key) {
-    if (state.winner) return;
+  function drawOne(state, key) {
     const p = state.players[key];
-    state.turn = key;
-    p.mana = Math.min(MANA_MAX, p.mana + MANA_PER_TURN);
-    if (p.deck.length === 0) {
-      state.winner = other(key);
-      state.winReason = `${nameOf(key)}: колода закончилась`;
-      log(state, key, `${nameOf(key)}: колода пуста`);
-      return;
+    if (!p.deck.length) {
+      if (!p.discard.length) return null;
+      p.deck = shuffle(p.discard, state.rng);
+      p.discard = [];
+      log(state, key, 'Колода перетасована');
     }
-    if (p.hand.length >= HAND_MAX) {
-      p.deck.pop();
-      log(state, key, `${nameOf(key)}: рука переполнена, карта сброшена`);
-    } else {
-      p.hand.push(p.deck.pop());
-    }
-    log(state, key, `${nameOf(key)}: ход ${state.turnNumber}, +${MANA_PER_TURN} маны`);
+    const cardKey = p.deck.pop();
+    p.hand.push(cardKey);
+    return cardKey;
   }
 
-  function getTargets(state, key, handIndex) {
+  function drawToHand(state, key) {
     const p = state.players[key];
-    const card = CARDS[p.hand[handIndex]];
-    if (!card) return null;
-    if (card.effect === 'damageCreature') {
-      return { mode: 'enemy', uids: state.players[other(key)].creatures.map((c) => c.uid) };
+    while (p.hand.length < HAND_SIZE) {
+      if (!drawOne(state, key)) break;
     }
-    if (card.effect === 'buffCreature') {
-      return { mode: 'own', uids: p.creatures.map((c) => c.uid) };
+  }
+
+  function setWinner(state, winner, reason) {
+    state.winner = winner;
+    state.winReason = reason;
+    log(state, winner, reason);
+  }
+
+  function checkWinner(state, actor) {
+    if (state.winner) return;
+    for (const key of ['you', 'ai']) {
+      const p = state.players[key];
+      p.tower = Math.max(0, p.tower);
+      p.wall = Math.max(0, p.wall);
+      p.bricks = Math.max(0, p.bricks);
+      p.gems = Math.max(0, p.gems);
+      p.recruits = Math.max(0, p.recruits);
     }
-    return { mode: null, uids: [] };
+    const me = state.players[actor];
+    const opp = state.players[other(actor)];
+    if (opp.tower <= 0) {
+      setWinner(state, actor, `${nameOf(actor)} побеждает: башня противника разрушена`);
+      return;
+    }
+    if (me.tower >= TOWER_TARGET) {
+      setWinner(state, actor, `${nameOf(actor)} побеждает: башня достигла ${TOWER_TARGET}`);
+      return;
+    }
+    if (me.bricks >= RESOURCE_TARGET) {
+      setWinner(state, actor, `${nameOf(actor)} побеждает: ${RESOURCE_TARGET} кирпичей`);
+      return;
+    }
+    if (me.gems >= RESOURCE_TARGET) {
+      setWinner(state, actor, `${nameOf(actor)} побеждает: ${RESOURCE_TARGET} самоцветов`);
+      return;
+    }
+    if (me.recruits >= RESOURCE_TARGET) {
+      setWinner(state, actor, `${nameOf(actor)} побеждает: ${RESOURCE_TARGET} наёмников`);
+      return;
+    }
+    if (me.tower <= 0) {
+      setWinner(state, other(actor), `${nameOf(actor)}: башня разрушена`);
+    }
+  }
+
+  function startTurn(state, key) {
+    if (state.winner) return;
+    state.turn = key;
+    state.lastPlayAgain = false;
+    const p = state.players[key];
+    p.bricks += p.quarry;
+    p.gems += p.magic;
+    p.recruits += p.dungeon;
+    drawToHand(state, key);
+    log(state, key, `${nameOf(key)}: ход ${state.turnNumber}`);
+    checkWinner(state, key);
+  }
+
+  function endTurn(state, key) {
+    if (state.winner) return;
+    state.turnNumber += 1;
+    startTurn(state, other(key));
+  }
+
+  function damageEnemy(state, key, amount) {
+    const opp = state.players[other(key)];
+    const absorbed = Math.min(opp.wall, amount);
+    opp.wall -= absorbed;
+    opp.tower -= amount - absorbed;
+  }
+
+  function applyEffect(state, key, effect) {
+    const me = state.players[key];
+    const opp = state.players[other(key)];
+    switch (effect.type) {
+      case 'tower':
+        me.tower += effect.amount;
+        break;
+      case 'wall':
+        me.wall += effect.amount;
+        break;
+      case 'damage':
+        damageEnemy(state, key, effect.amount);
+        break;
+      case 'directTowerDamage':
+        opp.tower -= effect.amount;
+        break;
+      case 'resource':
+        me[effect.resource] = Math.max(0, me[effect.resource] + effect.amount);
+        break;
+      case 'producer':
+        me[effect.producer] = Math.max(0, me[effect.producer] + effect.amount);
+        break;
+    }
   }
 
   function canPlay(state, key, handIndex) {
     if (state.winner || state.turn !== key) return false;
     const p = state.players[key];
     const card = CARDS[p.hand[handIndex]];
-    if (!card || p.mana < card.cost) return false;
-    if (card.type === 'creature' && p.creatures.length >= MAX_CREATURES) return false;
-    const t = getTargets(state, key, handIndex);
-    if (t.mode && t.uids.length === 0) return false;
-    return true;
+    if (!card) return false;
+    return p[colorResource(card.color)] >= card.cost;
   }
 
-  function applySpell(state, key, card, target) {
-    const p = state.players[key];
-    const opp = state.players[other(key)];
-    switch (card.effect) {
-      case 'damageHero':
-        opp.hp -= card.amount;
-        break;
-      case 'damageAllEnemies':
-        for (const c of opp.creatures) c.hp -= card.amount;
-        break;
-      case 'heal':
-        p.hp = Math.min(p.maxHp, p.hp + card.amount);
-        break;
-      case 'drain':
-        opp.hp -= card.amount;
-        p.hp = Math.min(p.maxHp, p.hp + card.amount);
-        break;
-      case 'damageCreature':
-        target.hp -= card.amount;
-        break;
-      case 'buffCreature':
-        target.dmg += card.amount;
-        break;
-    }
-  }
-
-  function cleanup(state) {
-    for (const key of ['you', 'ai']) {
-      const p = state.players[key];
-      const dead = p.creatures.filter((c) => c.hp <= 0);
-      if (dead.length) {
-        p.creatures = p.creatures.filter((c) => c.hp > 0);
-        log(state, key, `Погибло: ${dead.map((c) => CARDS[c.key].name).join(', ')}`);
-      }
-      if (p.hp <= 0 && !state.winner) {
-        p.hp = 0;
-        state.winner = other(key);
-        state.winReason = `${nameOf(other(key))} побеждает: ${nameOf(key)} — 0 HP`;
-      }
-    }
-  }
-
-  function playCard(state, key, handIndex, targetUid = null) {
+  function playCard(state, key, handIndex) {
     if (state.winner) return { ok: false, error: 'Игра завершена' };
     if (state.turn !== key) return { ok: false, error: 'Сейчас не ваш ход' };
     const p = state.players[key];
     const cardKey = p.hand[handIndex];
     const card = CARDS[cardKey];
     if (!card) return { ok: false, error: 'Нет такой карты' };
-    if (p.mana < card.cost) return { ok: false, error: 'Не хватает маны' };
-    if (card.type === 'creature' && p.creatures.length >= MAX_CREATURES) {
-      return { ok: false, error: 'Поле переполнено' };
-    }
-    let target = null;
-    if (card.effect === 'damageCreature') {
-      target = state.players[other(key)].creatures.find((c) => c.uid === targetUid);
-      if (!target) return { ok: false, error: 'Выберите вражеское существо' };
-    }
-    if (card.effect === 'buffCreature') {
-      target = p.creatures.find((c) => c.uid === targetUid);
-      if (!target) return { ok: false, error: 'Выберите своё существо' };
-    }
-    p.mana -= card.cost;
+    const resource = colorResource(card.color);
+    if (p[resource] < card.cost) return { ok: false, error: 'Не хватает ресурса' };
+    p[resource] -= card.cost;
     p.hand.splice(handIndex, 1);
-    if (card.type === 'creature') {
-      p.creatures.push({ uid: state.nextUid++, key: cardKey, dmg: card.dmg, hp: card.hp });
-      log(state, key, `${nameOf(key)}: призван ${card.name} (⚔${card.dmg} ❤️${card.hp})`);
+    p.discard.push(cardKey);
+    log(state, key, `${nameOf(key)}: ${card.name}`);
+    for (const effect of card.effects) applyEffect(state, key, effect);
+    checkWinner(state, key);
+    if (state.winner) return { ok: true, playAgain: false };
+    if (card.playAgain) {
+      state.lastPlayAgain = true;
+      drawToHand(state, key);
+      log(state, key, 'Ещё ход');
     } else {
-      applySpell(state, key, card, target);
-      log(state, key, `${nameOf(key)}: ${card.name}`);
+      endTurn(state, key);
     }
-    cleanup(state);
-    return { ok: true };
+    return { ok: true, playAgain: !!card.playAgain };
   }
 
-  function endTurn(state, key) {
+  function discardCard(state, key, handIndex) {
     if (state.winner) return { ok: false, error: 'Игра завершена' };
     if (state.turn !== key) return { ok: false, error: 'Сейчас не ваш ход' };
     const p = state.players[key];
-    const opp = state.players[other(key)];
-    if (p.creatures.length) {
-      const total = p.creatures.reduce((s, c) => s + c.dmg, 0);
-      opp.hp -= total;
-      log(state, key, `Атака существ: ${total} урона`);
-    }
-    state.turnNumber += 1;
-    cleanup(state);
-    if (!state.winner) startTurn(state, other(key));
+    const cardKey = p.hand[handIndex];
+    if (!cardKey) return { ok: false, error: 'Нет такой карты' };
+    const card = CARDS[cardKey];
+    p.hand.splice(handIndex, 1);
+    p.discard.push(cardKey);
+    log(state, key, `${nameOf(key)}: сброс ${card.name}`);
+    endTurn(state, key);
     return { ok: true };
+  }
+
+  function scoreCard(state, key, handIndex) {
+    const me = state.players[key];
+    const opp = state.players[other(key)];
+    const card = CARDS[state.players[key].hand[handIndex]];
+    let score = -card.cost * 0.05;
+    for (const effect of card.effects) {
+      if (effect.type === 'tower') {
+        score += effect.amount * 2;
+        if (me.tower + effect.amount >= TOWER_TARGET) score += 1000;
+        if (me.tower <= 10) score += effect.amount;
+      } else if (effect.type === 'wall') {
+        score += effect.amount * 0.5;
+        if (me.tower <= 10) score += effect.amount * 0.5;
+      } else if (effect.type === 'damage') {
+        const towerDamage = Math.max(0, effect.amount - opp.wall);
+        score += effect.amount * 1.2;
+        if (opp.tower - towerDamage <= 0) score += 1000;
+        if (opp.tower <= 10) score += effect.amount;
+      } else if (effect.type === 'directTowerDamage') {
+        score += effect.amount * 2;
+        if (opp.tower - effect.amount <= 0) score += 1000;
+      } else if (effect.type === 'resource') {
+        score += effect.amount * 0.2;
+        if (me[effect.resource] + effect.amount >= RESOURCE_TARGET) score += 1000;
+      } else if (effect.type === 'producer') {
+        score += effect.amount * 2;
+      }
+    }
+    if (card.playAgain) score += 2;
+    return score;
   }
 
   function aiChooseAction(state) {
     if (state.winner || state.turn !== 'ai') return { type: 'end' };
     const ai = state.players.ai;
-    const you = state.players.you;
     const playable = [];
     ai.hand.forEach((cardKey, i) => {
       if (canPlay(state, 'ai', i)) playable.push(i);
     });
-    if (!playable.length) return { type: 'end' };
-    const find = (cardKey) => playable.find((i) => ai.hand[i] === cardKey);
-    const pick = (i, targetUid = null) => ({ type: 'play', handIndex: i, targetUid });
-    const byCost = (a, b) => CARDS[ai.hand[b]].cost - CARDS[ai.hand[a]].cost;
-    const strongestYou = you.creatures.slice().sort((a, b) => b.dmg - a.dmg)[0];
-    const strongestAi = ai.creatures.slice().sort((a, b) => b.dmg - a.dmg)[0];
-
-    const healIdx = find('heal');
-    if (ai.hp <= 15 && healIdx !== undefined) return pick(healIdx);
-    const lightningIdx = find('lightning');
-    if (lightningIdx !== undefined && strongestYou && strongestYou.hp <= CARDS.lightning.amount) {
-      return pick(lightningIdx, strongestYou.uid);
+    if (!playable.length) {
+      if (!ai.hand.length) return { type: 'end' };
+      let discardIndex = 0;
+      let maxCost = -1;
+      ai.hand.forEach((cardKey, i) => {
+        if (CARDS[cardKey].cost > maxCost) {
+          maxCost = CARDS[cardKey].cost;
+          discardIndex = i;
+        }
+      });
+      return { type: 'discard', handIndex: discardIndex };
     }
-    const arrowsIdx = find('arrows');
-    if (arrowsIdx !== undefined && you.creatures.length >= 2) return pick(arrowsIdx);
-    const creatures = playable.filter((i) => CARDS[ai.hand[i]].type === 'creature').sort(byCost);
-    if (creatures.length) return pick(creatures[0]);
-    const fireIdx = find('firebolt');
-    if (fireIdx !== undefined) return pick(fireIdx);
-    const drainIdx = find('drain');
-    if (drainIdx !== undefined) return pick(drainIdx);
-    const bloodIdx = find('bloodlust');
-    if (bloodIdx !== undefined && strongestAi) return pick(bloodIdx, strongestAi.uid);
-    if (lightningIdx !== undefined && strongestYou) return pick(lightningIdx, strongestYou.uid);
-    if (arrowsIdx !== undefined && you.creatures.length) return pick(arrowsIdx);
-    return { type: 'end' };
+    let bestIndex = playable[0];
+    let bestScore = -Infinity;
+    for (const i of playable) {
+      const score = scoreCard(state, 'ai', i);
+      if (score > bestScore) {
+        bestScore = score;
+        bestIndex = i;
+      }
+    }
+    return { type: 'play', handIndex: bestIndex };
   }
 
   return {
     CARDS,
-    START_HP,
-    START_MANA,
-    MANA_PER_TURN,
-    MANA_MAX,
-    START_HAND,
-    HAND_MAX,
-    MAX_CREATURES,
+    HAND_SIZE,
+    START_TOWER,
+    START_WALL,
+    START_PRODUCER,
+    START_RESOURCE,
+    TOWER_TARGET,
+    RESOURCE_TARGET,
     createGame,
     playCard,
-    endTurn,
+    discardCard,
     canPlay,
-    getTargets,
     aiChooseAction,
     other,
+    colorResource,
   };
 })();
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = ArkomageEngine;
+  module.exports = ArcomageEngine;
 }

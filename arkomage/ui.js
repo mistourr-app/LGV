@@ -1,55 +1,32 @@
 (() => {
-  const E = ArkomageEngine;
+  const E = ArcomageEngine;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   let state = null;
-  let selected = null;
+  let mode = 'play';
   let busy = false;
   let overlayMode = 'start';
 
-  function cardStats(card) {
-    if (card.type === 'creature') return `⚔${card.dmg} ❤️${card.hp}`;
-    return card.text;
-  }
-
-  function creatureHtml(c, targetable) {
-    const card = E.CARDS[c.key];
-    return `<button type="button" class="creature${targetable ? ' targetable' : ''}" data-uid="${c.uid}">
-      <span class="icon">${card.icon}</span>
-      <span class="cname">${card.name}</span>
-      <span class="cstats">⚔${c.dmg} ❤️${c.hp}</span>
-    </button>`;
+  function statsHtml(p) {
+    return `
+      <span class="tower">🗼 ${p.tower}<small>/${E.TOWER_TARGET}</small></span>
+      <span class="wall">🛡️ ${p.wall}</span>
+      <span class="res">🧱 ${p.bricks}<small>+${p.quarry}</small></span>
+      <span class="res">💎 ${p.gems}<small>+${p.magic}</small></span>
+      <span class="res">🐲 ${p.recruits}<small>+${p.dungeon}</small></span>`;
   }
 
   function renderStats() {
-    for (const key of ['you', 'ai']) {
-      const p = state.players[key];
-      const el = $(key === 'you' ? 'player-stats' : 'opponent-stats');
-      el.innerHTML = `
-        <span class="hp">❤️ ${p.hp}</span>
-        <span class="mana">💧 ${p.mana}</span>
-        <span class="piles">🂠 ${p.deck.length}</span>`;
-    }
+    $('player-stats').innerHTML = statsHtml(state.players.you);
+    $('opponent-stats').innerHTML = statsHtml(state.players.ai);
     const ai = state.players.ai;
     const backs = ai.hand.map(() => '<i></i>').join('');
     $('opponent-piles').innerHTML = `
       <span>Рука:</span>
       <span class="card-back">${backs}</span>
-      <span>${ai.hand.length}</span>`;
-  }
-
-  function renderBoards() {
-    const you = state.players.you;
-    const ai = state.players.ai;
-    const ownTargets = selected && selected.mode === 'own' ? selected.uids : [];
-    const enemyTargets = selected && selected.mode === 'enemy' ? selected.uids : [];
-    $('player-board').innerHTML = you.creatures
-      .map((c) => creatureHtml(c, ownTargets.includes(c.uid)))
-      .join('');
-    $('opponent-board').innerHTML = ai.creatures
-      .map((c) => creatureHtml(c, enemyTargets.includes(c.uid)))
-      .join('');
+      <span>${ai.hand.length}</span>
+      <span>🂠 ${ai.deck.length}</span>`;
   }
 
   function renderHand() {
@@ -58,18 +35,18 @@
       .map((cardKey, i) => {
         const card = E.CARDS[cardKey];
         const playable = E.canPlay(state, 'you', i);
-        const isSelected = selected && selected.handIndex === i;
-        const cls = ['card', card.type, playable ? 'playable' : 'disabled', isSelected ? 'selected' : '']
-          .filter(Boolean)
-          .join(' ');
-        return `<button type="button" class="${cls}" data-index="${i}">
+        const cls = ['card', card.color];
+        if (mode === 'play') cls.push(playable ? 'playable' : 'disabled');
+        else cls.push('discard-mode');
+        return `<button type="button" class="${cls.join(' ')}" data-index="${i}">
           <span class="cost">${card.cost}</span>
-          <span class="icon">${card.icon}</span>
           <span class="cname">${card.name}</span>
-          <span class="ctext">${cardStats(card)}</span>
+          <span class="ctext">${card.text}</span>
         </button>`;
       })
       .join('');
+    $('mode-play').classList.toggle('active', mode === 'play');
+    $('mode-discard').classList.toggle('active', mode === 'discard');
   }
 
   function renderCenter() {
@@ -78,8 +55,10 @@
       indicator.textContent = state.winner === 'you' ? 'Победа!' : 'Поражение';
     } else if (busy || state.turn === 'ai') {
       indicator.textContent = 'Ход противника…';
-    } else if (selected) {
-      indicator.textContent = selected.mode ? 'Выберите цель, нажмите на карту ещё раз для отмены' : 'Нажмите «Ход» или сыграйте ещё карту';
+    } else if (state.lastPlayAgain) {
+      indicator.textContent = 'Ещё ход!';
+    } else if (mode === 'discard') {
+      indicator.textContent = 'Выберите карту для сброса';
     } else {
       indicator.textContent = `Ваш ход ${state.turnNumber}`;
     }
@@ -87,22 +66,20 @@
       .slice(-3)
       .map((entry) => `<div>${entry.text}</div>`)
       .join('');
-    $('end-turn').disabled = busy || state.turn !== 'you' || !!state.winner;
   }
 
   function renderOverlay() {
     const overlay = $('overlay');
     if (overlayMode === 'start') {
       overlay.innerHTML = `
-        <h1>ARKOMAGE</h1>
+        <h1>ARCOMAGE</h1>
         <ul>
-          <li>❤️ 30 HP, победа — снизить HP противника до нуля</li>
-          <li>💧 Мана: +3 в начале каждого хода</li>
-          <li>👹 Существа атакуют в конце вашего хода</li>
-          <li>🔥 Заклинания: урон, исцеление, усиление</li>
-          <li>🂠 Колода из 20 карт, добор 1 картой за ход</li>
+          <li>🗼 Ваша башня: 20, цель — 30 или разрушить башню противника</li>
+          <li>🛡️ Стена поглощает урон первой</li>
+          <li>🧱 Кирпичи даёт карьер, 💎 самоцветы — магия, 🐲 наёмников — подземелье</li>
+          <li>🂠 Рука 5 карт: за ход одна карта или сброс</li>
         </ul>
-        <button type="button" class="primary" id="start-button">Начать бой</button>`;
+        <button type="button" class="primary" id="start-button">Начать игру</button>`;
       overlay.classList.add('visible');
       return;
     }
@@ -122,7 +99,6 @@
   function render() {
     if (!state) return;
     renderStats();
-    renderBoards();
     renderHand();
     renderCenter();
     renderOverlay();
@@ -130,41 +106,37 @@
 
   function startGame() {
     state = E.createGame();
-    selected = null;
+    mode = 'play';
     busy = false;
     overlayMode = 'game';
     render();
   }
 
-  function doPlay(handIndex, targetUid = null) {
-    const result = E.playCard(state, 'you', handIndex, targetUid);
-    selected = null;
-    if (!result.ok) {
-      render();
-      return;
-    }
-    if (navigator.vibrate) navigator.vibrate(10);
+  function afterAction() {
+    mode = 'play';
     if (state.winner) overlayMode = 'gameover';
     render();
+    if (state.turn === 'ai' && !state.winner) runAi();
   }
 
   async function runAi() {
     busy = true;
     render();
-    await sleep(700);
+    await sleep(600);
     while (state && !state.winner && state.turn === 'ai') {
       const action = E.aiChooseAction(state);
-      if (action.type === 'end') {
-        E.endTurn(state, 'ai');
+      if (action.type === 'play') {
+        E.playCard(state, 'ai', action.handIndex);
+      } else if (action.type === 'discard') {
+        E.discardCard(state, 'ai', action.handIndex);
       } else {
-        E.playCard(state, 'ai', action.handIndex, action.targetUid);
+        break;
       }
       if (state.winner) overlayMode = 'gameover';
       render();
-      await sleep(700);
+      await sleep(600);
     }
     busy = false;
-    selected = null;
     render();
   }
 
@@ -172,38 +144,25 @@
     const button = event.target.closest('.card');
     if (!button || busy || !state || state.turn !== 'you' || state.winner) return;
     const index = Number(button.dataset.index);
-    if (selected && selected.handIndex === index) {
-      selected = null;
-      render();
+    if (mode === 'discard') {
+      const result = E.discardCard(state, 'you', index);
+      if (result.ok) afterAction();
       return;
     }
     if (!E.canPlay(state, 'you', index)) return;
-    const targets = E.getTargets(state, 'you', index);
-    if (targets.mode && targets.uids.length) {
-      selected = { handIndex: index, mode: targets.mode, uids: targets.uids };
-      render();
-    } else {
-      doPlay(index);
-    }
+    const result = E.playCard(state, 'you', index);
+    if (result.ok) afterAction();
   });
 
-  function onBoardClick(event, mode) {
-    const button = event.target.closest('.creature');
-    if (!button || !selected || selected.mode !== mode || busy) return;
-    if (!selected.uids.includes(Number(button.dataset.uid))) return;
-    doPlay(selected.handIndex, Number(button.dataset.uid));
-  }
-
-  $('player-board').addEventListener('click', (event) => onBoardClick(event, 'own'));
-  $('opponent-board').addEventListener('click', (event) => onBoardClick(event, 'enemy'));
-
-  $('end-turn').addEventListener('click', () => {
-    if (busy || !state || state.turn !== 'you' || state.winner) return;
-    selected = null;
-    E.endTurn(state, 'you');
-    if (state.winner) overlayMode = 'gameover';
+  $('mode-play').addEventListener('click', () => {
+    mode = 'play';
     render();
-    if (state.turn === 'ai' && !state.winner) runAi();
+  });
+
+  $('mode-discard').addEventListener('click', () => {
+    if (busy || !state || state.turn !== 'you' || state.winner) return;
+    mode = 'discard';
+    render();
   });
 
   $('overlay').addEventListener('click', (event) => {
